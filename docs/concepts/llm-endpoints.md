@@ -59,7 +59,21 @@ MISTRAL_MODEL="mistralai/Mistral-Large-Instruct-2411"
 
 The agent does not care which model serves the endpoint as long as it
 accepts the OpenAI `/chat/completions` schema and returns deterministic
-output at `temperature=0`.
+output at `temperature=0`. Minimum self-host footprint, verified
+against current vendor specs (FP8/NVFP4, excludes KV cache — see the
+README's on-premise section for the client-facing framing):
+
+| Model | Weights (FP8) | Minimum hardware |
+| --- | --- | --- |
+| Codestral 22B | ~22 GB | 1 GPU ≥24 GB (L4/A10/RTX 4090) |
+| Mistral Large 2 (123B) | ~123–137 GB | 1× H200 141 GB, or 2× H100 80 GB |
+| Mistral Large 3 (675B MoE) | multi-GPU | 2× H200-class node |
+| Mistral Large 4 (1T MoE) | **1.06 TB** (610 GB NVFP4) | **8× H200/B200 node**, `--tensor-parallel-size 8`. No official vLLM release build has Large 4 support yet (as of its Oct 2026 weight release) — the vendor-published recipe uses the dedicated `vllm/vllm-openai:mistral-large-4` image, not a stable tag. |
+
+In practice: self-hosting Codestral is a reasonable ask on a single
+spare GPU. Self-hosting Mistral Large 3/4 is only realistic for a
+client already operating a multi-GPU node at that scale — for everyone
+else, option A (the hosted API) is the default, not a fallback.
 
 ## C — Other compatible backends
 

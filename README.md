@@ -185,13 +185,33 @@ not the pip package.** It's the turnkey, sovereign deployment around it:
   existing HPC allocation, or an OpenStack tenant (incl. European
   Weather Cloud). No hyperscaler dependency, no data leaving your
   infrastructure.
-- **The LLM layer, wired and tuned for your codebase** — Mistral
-  Codestral or Mistral Large (via Mistral's EU-hosted API or
-  self-hosted vLLM/TGI on your own GPUs), or another sovereign model if
-  that's your constraint. The architecture already treats the model as
-  a runtime config, not a code dependency (see Architecture above) —
-  the deployment is the work of picking, hosting and tuning the right
-  one for your kernels and your compliance posture.
+- **The LLM layer, wired and tuned for your codebase** — **by default,
+  Mistral's EU-hosted API** (Codestral or Mistral Large, no GPU to own
+  or operate, billed per token, infra stays in Europe). Self-hosting on
+  your own GPUs is available **on request** — [reach out](#-contact)
+  with your constraint and we size it; see
+  [`docs/concepts/llm-endpoints.md`](docs/concepts/llm-endpoints.md)
+  for the sovereignty rationale (GDPR / EU AI Act / NIS2) and
+  [`containers/README.md`](containers/README.md) for the GPU images
+  already in this repo. Indicative sizing (FP8/NVFP4, verified against
+  current vendor specs, excludes KV cache headroom):
+
+  | Model | Footprint | Minimum self-host hardware |
+  | --- | --- | --- |
+  | Codestral 22B | ~22 GB (FP8) | **1 GPU ≥24 GB** (L4, A10, RTX 4090) — genuinely minimal |
+  | Mistral Large 2 (123B, legacy) | ~123–137 GB (FP8) | 1× H200 141 GB, or 2× H100 80 GB |
+  | Mistral Large 3 (675B MoE) | multi-GPU (MoE, 41B active) | 2× H200-class node, FP8 |
+  | Mistral Large 4 (1T MoE, Oct 2026) | **1.06 TB (FP8) / 610 GB (NVFP4)** | **a full 8-GPU H200/B200 node** (tensor-parallel 8) — not a side deployment, a dedicated infrastructure decision |
+
+  Codestral alone is a realistic "self-host on a spare GPU" ask. Mistral
+  Large 3/4 self-hosting is only realistic for a client who already runs
+  a multi-GPU cluster at that scale (e.g. an EWC tenancy with a real GPU
+  allocation) — for everyone else, the EU-hosted API is the default and
+  the right call, not a compromise.
+- The architecture already treats the model as a runtime config, not a
+  code dependency (see Architecture above) — the deployment is the work
+  of picking, hosting and tuning the right one for your kernels and your
+  compliance posture.
 - **Integration with your actual toolchain** — your compiler flavours
   (`gfortran`/`nvfortran`/`ifx`), your CI, your module layout, your
   CMAKE/Makefile conventions — not a demo kernel, your kernels.
