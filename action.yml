@@ -1,8 +1,7 @@
-name: 'fortranspire — Fortran GPU-port analysis'
+name: 'fortranspire'
 description: >-
   Deterministic Loki (ECMWF) static analysis of Fortran sources: GPU-portability
-  findings as SARIF, a port-cost estimate, and a Mermaid call-graph. No LLM, no
-  secret, no token spend — safe to run on forks.
+  findings as SARIF, a port-cost estimate, and a Mermaid call-graph. 
 author: 'Loïc Maurin'
 branding:
   icon: 'cpu'
