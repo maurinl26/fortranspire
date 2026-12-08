@@ -6,6 +6,15 @@
 | `Dockerfile.hpc`    | `nvcr.io/nvidia/jax` | JAX on a GPU (Phase 2 execution) |
 | `Dockerfile.nvhpc`  | `nvcr.io/nvidia/nvhpc` | **nvfortran** — GPU **validation** of the Phase 1 port (#121) |
 
+> **Model hosting (vLLM/TGI) is deliberately not pre-built here.** The
+> default LLM posture is Mistral's EU-hosted API (no container to run —
+> see [`docs/concepts/llm-endpoints.md`](../docs/concepts/llm-endpoints.md)).
+> Self-hosting is scoped and built per client once the real model
+> (Codestral vs. Mistral Large) and GPU allocation are known — a
+> speculative vLLM image sized for nobody's actual hardware would be
+> wrong more often than right. `apptainer.def` already gives the build
+> recipe to follow for that image when a client requests it.
+
 ## GPU validation (Dockerfile.nvhpc)
 
 The dev machine and default CI have no NVIDIA GPU or `nvfortran`, so the Phase 1
