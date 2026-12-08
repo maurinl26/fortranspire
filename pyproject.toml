@@ -203,11 +203,12 @@ testpaths = ["tests"]
 # Skip slow tests by default (they shell out to gfortran and run the
 # equivalence harness). CI re-enables them with `pytest -m slow` on the
 # tests.yml workflow's "slow" job. Local users can do the same.
-addopts = "-m 'not slow'"
+addopts = "-m 'not slow and not network'"
 # Custom markers — registering them silences "PytestUnknownMarkWarning"
 # and lets users opt into / out of expensive checks (issue #45).
 markers = [
     "slow: shells out to a Fortran compiler / runs a binary — opt-in via `pytest -m slow`",
+    "network: hits a real URL (link-rot check on cited upstream docs) — opt-in via `pytest -m network`",
 ]
 
 [tool.uv]
