@@ -34,6 +34,7 @@ agent — and from CI.
 - [⚡ Quick start with mistral-vibe](#-quick-start-with-mistral-vibe)
 - [🎯 What this solves](#-what-this-solves)
 - [🏗️ Architecture](#️-architecture)
+- [🏢 On-premise deployment](#-on-premise-deployment-the-actual-product)
 - [📦 Installation](#-installation)
 - [🛠️ CLI usage](#️-cli-usage)
 - [🔌 IDE integrations](#-ide-integrations)
@@ -173,7 +174,42 @@ the activation-order rationale and worked examples.
 
 ---
 
-## 📦 Installation
+## 🏢 On-premise deployment (the actual product)
+
+This repository is the free, auditable reference implementation — Apache
+2.0, no feature gating, built in public so a buyer can read every line
+before trusting it on a production codebase. **What is actually sold is
+not the pip package.** It's the turnkey, sovereign deployment around it:
+
+- **Compute** you own — on-prem cluster, Apptainer/Singularity on an
+  existing HPC allocation, or an OpenStack tenant (incl. European
+  Weather Cloud). No hyperscaler dependency, no data leaving your
+  infrastructure.
+- **The LLM layer, wired and tuned for your codebase** — Mistral
+  Codestral or Mistral Large (via Mistral's EU-hosted API or
+  self-hosted vLLM/TGI on your own GPUs), or another sovereign model if
+  that's your constraint. The architecture already treats the model as
+  a runtime config, not a code dependency (see Architecture above) —
+  the deployment is the work of picking, hosting and tuning the right
+  one for your kernels and your compliance posture.
+- **Integration with your actual toolchain** — your compiler flavours
+  (`gfortran`/`nvfortran`/`ifx`), your CI, your module layout, your
+  CMAKE/Makefile conventions — not a demo kernel, your kernels.
+- **Support and a working first port** — a pilot engagement ports a
+  real kernel from your codebase end-to-end (triage → extraction →
+  OpenACC/JAX → validated against `gfortran`/`nvfortran`) as proof
+  before any larger commitment.
+
+Indicative unit economics from the public pipeline: ~4 LLM calls per
+kernel, ~2 minutes wall-clock, ~\$0.06 at Codestral tariffs for the
+LLM spend alone — the commercial cost is the deployment, the tuning
+on your codebase, and the engineering time saved (2–6 weeks per kernel
+manually, per the problem statement above), not inference.
+
+Reach out (see [Contact](#-contact)) with your codebase's size, target
+hardware, and compliance constraints (sovereignty, export control,
+classification) — the first conversation is a scoping call, not a sales
+pitch.
 
 ### From PyPI (recommended)
 
@@ -466,11 +502,17 @@ Work in progress is tracked publicly on the
 Independent Researcher, Toulouse, France —
 ORCID [0009-0004-8117-4850](https://orcid.org/0009-0004-8117-4850).
 
-Email: [maurin.loic.ac@gmail.com](mailto:maurin.loic.ac@gmail.com) —
-for collaborations, JOSS-related questions, custom HPC porting
-missions on legacy Fortran codes (NWP, structural mechanics, CFD,
-plasma, reactor physics, seismic), or self-hosted deployment
-assistance.
+Email: [maurin.loic.ac@gmail.com](mailto:maurin.loic.ac@gmail.com).
+
+**For the on-premise deployment described above** — turnkey sovereign
+infrastructure, the LLM layer wired and tuned for your codebase, a pilot
+port of a real kernel as proof — include your codebase's size, target
+hardware, and compliance constraints (sovereignty, export control,
+classification) in the first email.
+
+Also open to: JOSS-related questions, custom HPC porting missions on
+legacy Fortran codes (NWP, structural mechanics, CFD, plasma, reactor
+physics, seismic) outside a full on-prem deployment.
 
 ---
 
