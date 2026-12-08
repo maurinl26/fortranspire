@@ -95,3 +95,53 @@ def test_explain_backend_fit_references_cheatsheets_that_exist_on_disk():
             if line.strip().startswith("• docs/concepts/"):
                 path_part = line.strip().split(" — ")[0].removeprefix("• ")
                 assert Path(path_part).is_file(), f"{path_part} referenced but missing"
+
+
+# ── the Fortran-side precis (backend-agnostic) ───────────────────────────────
+
+
+def test_fortran_notes_cover_every_trait_both_backends_can_detect():
+    all_trait_keys = set(concepts._CARDS["jax"]) | set(concepts._CARDS["gt4py"])
+    assert all_trait_keys == set(concepts._FORTRAN_NOTES)
+
+
+@pytest.mark.parametrize("backend", ["jax", "gt4py"])
+def test_explain_backend_fit_grounds_the_pure_stencil_in_fortran_terms(backend):
+    # Same fixture, same trait set, independent of which backend is asked
+    # for — the Fortran section must not change with `backend`.
+    kernel = _kernels()[0]
+    text = concepts.explain_backend_fit(kernel, backend, kernel=kernel)
+    assert "in Fortran's own terms" in text
+    assert "`PURE` procedure attribute" in text
+    assert "fortran-lang.org/learn/f95_features/program_units_and_procedures/" in text
+
+
+def test_fortran_section_is_identical_across_backends_for_the_same_kernel():
+    kernel = next(k for k in _kernels() if k["routine_name"] == "update_vx")
+    sections = []
+    for backend in ("jax", "gt4py"):
+        text = concepts.explain_backend_fit(kernel, backend, kernel=kernel)
+        start = text.index("in Fortran's own terms")
+        end = text.index("what each becomes in")
+        sections.append(text[start:end])
+    assert sections[0] == sections[1]
+
+
+@pytest.mark.network
+@pytest.mark.parametrize(
+    "url",
+    sorted({c.official_url for c in concepts.all_cards() if c.official_url}
+           | {n.official_url for n in concepts._FORTRAN_NOTES.values()}),
+)
+def test_cited_official_url_still_resolves(url):
+    """Opt-in (`pytest -m network`): catches link rot on cited upstream docs.
+
+    docs.jax.dev and github.com/GridTools/gt4py are outside this repo's
+    control — this cannot be a sync test against a local file like the
+    cheatsheet one above, only a live HTTP check.
+    """
+    import urllib.request
+
+    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        assert resp.status < 400, f"{url} returned {resp.status}"

@@ -45,6 +45,77 @@ class ConceptCard(NamedTuple):
     becomes: str        # what it becomes in this backend
     source: str         # cheatsheet, relative to docs/concepts/
     heading: str        # the section to read next (verbatim, without ##)
+    official_url: str = ""  # canonical upstream doc (docs.jax.dev / GridTools/gt4py), optional
+
+
+class FortranNote(NamedTuple):
+    """What a detected trait IS, in Fortran's own terms — backend-agnostic.
+
+    SAVE is SAVE whether the target ends up being JAX or gt4py.next. This
+    grounds the explanation in the language the user already knows before
+    it ever talks about where the trait is going — a Fortran-lang.org
+    quickstart/f95_features page, not an LLM paraphrase.
+    """
+
+    term: str            # the Fortran name (e.g. "the SAVE attribute")
+    note: str             # one sentence, no backend talk
+    official_url: str     # fortran-lang.org, verified to resolve
+
+
+_FORTRAN_NOTES: dict[str, FortranNote] = {
+    "io": FortranNote(
+        "an I/O statement (`PRINT`/`WRITE`/`READ`)",
+        "A side effect on an external unit — nothing in the language ties "
+        "it to the surrounding computation, which is exactly why no "
+        "array-based or functional target can express it as-is.",
+        "https://fortran-lang.org/learn/f95_features/operations_on_external_files/"),
+    "save": FortranNote(
+        "the `SAVE` attribute",
+        "Tells the compiler a local variable's value must survive between "
+        "calls — the one place a Fortran subroutine is allowed to be a "
+        "stateful object instead of a pure mapping from inputs to outputs.",
+        "https://fortran-lang.org/learn/f95_features/language_elements/"),
+    "module_state": FortranNote(
+        "a module variable, read without being an argument",
+        "Fortran modules give every contained procedure implicit access to "
+        "the module's variables — convenient to write, but it means the "
+        "routine's real inputs are wider than its argument list says.",
+        "https://fortran-lang.org/learn/f95_features/program_units_and_procedures/"),
+    "grid_loop": FortranNote(
+        "a `DO` construct over the grid",
+        "The explicit, imperative form of \"do this to every point\" — "
+        "Fortran has no notion of an implicit whole-array rule separate "
+        "from the loop that walks it.",
+        "https://fortran-lang.org/learn/f95_features/control_statements/"),
+    "stencil_shift": FortranNote(
+        "an array subscript with a constant offset (`a(i-1, j)`)",
+        "Plain array indexing arithmetic — the neighbour relationship is "
+        "implicit in the `±1`, not a named concept the language tracks.",
+        "https://fortran-lang.org/learn/f95_features/array_handling/"),
+    "recurrence": FortranNote(
+        "a loop-carried dependency (`x(k)` reads `x(k-1)`)",
+        "The `DO` construct's iteration order is doing real work here — "
+        "re-ordering or parallelising this loop changes the result, unlike "
+        "the independent-iteration case above.",
+        "https://fortran-lang.org/learn/f95_features/control_statements/"),
+    "branch": FortranNote(
+        "an `IF` construct",
+        "Standard structured conditional branching — one of the two paths "
+        "executes, the other does not; nothing here is evaluated twice.",
+        "https://fortran-lang.org/learn/f95_features/control_statements/"),
+    "indirect": FortranNote(
+        "indirect indexing (`a(idx(i))`)",
+        "A subscript that is itself the value of another array — the "
+        "language calls this a vector subscript; no neighbour-table "
+        "structure is implied, that is a modeling choice on top.",
+        "https://fortran-lang.org/learn/f95_features/array_handling/"),
+    "pure": FortranNote(
+        "a routine with no `SAVE`, no I/O, no module side effects",
+        "This is precisely what Fortran's own `PURE` procedure attribute "
+        "(Fortran 95+) formalises — the language already has a name for "
+        "the property that makes this routine portable at all.",
+        "https://fortran-lang.org/learn/f95_features/program_units_and_procedures/"),
+}
 
 
 # ── the table (option b) ─────────────────────────────────────────────────────
@@ -57,35 +128,40 @@ _CARDS: dict[str, dict[str, ConceptCard]] = {
             "No JAX function can express a side effect — the PRINT/WRITE must "
             "move to the caller before anything ports. Until then the routine "
             "is `blocked` for *both* backends.",
-            "jax-gt4py-cheatsheet.md", "What is identical"),
+            "jax-gt4py-cheatsheet.md", "What is identical",
+            "https://docs.jax.dev/en/latest/_autosummary/jax.jit.html"),
         "save": ConceptCard(
             "save",
             "SAVE attribute (FORT002) — state that persists between calls",
             "JAX cannot hold state between calls: the SAVE variable becomes "
             "an explicit argument, passed in and returned every step "
             "(`threaded` in the purity verdict).",
-            "jax-gt4py-cheatsheet.md", "Why they share a front half"),
+            "jax-gt4py-cheatsheet.md", "Why they share a front half",
+            "https://docs.jax.dev/en/latest/_autosummary/jax.lax.scan.html"),
         "module_state": ConceptCard(
             "module_state",
             "{e} module symbol(s) read without being declared (issue #5)",
             "A JAX function cannot see module globals — each symbol is "
             "promoted to an explicit argument, appended after the declared "
             "ones so the original call signature is preserved.",
-            "jax-gt4py-cheatsheet.md", "Why they share a front half"),
+            "jax-gt4py-cheatsheet.md", "Why they share a front half",
+            "https://docs.jax.dev/en/latest/_autosummary/jax.jit.html"),
         "grid_loop": ConceptCard(
             "grid_loop",
             "{e} nested do-loop(s) over the grid",
             "The loop is not translated — it is *vectorised*: `vx(i,j) + …` "
             "becomes one whole-array `jnp` expression and XLA compiles the "
             "iteration away. You write the rule once, on the full arrays.",
-            "jax-gt4py-cheatsheet.md", "1. The grid loop"),
+            "jax-gt4py-cheatsheet.md", "1. The grid loop",
+            "https://docs.jax.dev/en/latest/_autosummary/jax.vmap.html"),
         "stencil_shift": ConceptCard(
             "stencil_shift",
             "neighbour access `{e}` (FORT033)",
             "A shift is plain array indexing in JAX — a slice or `jnp.roll` "
             "on the whole array, with the boundary layers handled by the "
             "driver, exactly the halo your loop bounds already skip.",
-            "jax-gt4py-cheatsheet.md", "Side-by-side correspondence"),
+            "jax-gt4py-cheatsheet.md", "Side-by-side correspondence",
+            "https://docs.jax.dev/en/latest/jax.numpy.html"),
         "recurrence": ConceptCard(
             "recurrence",
             "loop-carried dependency (FORT004) — x(k) reads x(k-1)",
@@ -93,21 +169,24 @@ _CARDS: dict[str, dict[str, ConceptCard]] = {
             "threads a carry along the sequential axis — same answer, still "
             "jittable, still differentiable.",
             "jax-gt4py-cheatsheet.md",
-            "2. The vertical recurrence — the cleanest analogue"),
+            "2. The vertical recurrence — the cleanest analogue",
+            "https://docs.jax.dev/en/latest/_autosummary/jax.lax.scan.html"),
         "branch": ConceptCard(
             "branch",
             "data-dependent `IF` branch",
             "`IF (c) THEN` becomes `jnp.where(c, p, q)` — both branches are "
             "evaluated, so an unsafe one must be guarded first. Same "
             "spelling as gt4py.next.",
-            "jax-gt4py-cheatsheet.md", "Side-by-side correspondence"),
+            "jax-gt4py-cheatsheet.md", "Side-by-side correspondence",
+            "https://docs.jax.dev/en/latest/201/control-flow.html"),
         "indirect": ConceptCard(
             "indirect",
             "indirect indexing `{e}` — a connectivity-shaped access (FORT032)",
             "A gather: `jnp.take` / fancy indexing. It works, but the mesh "
             "semantics behind the index array are yours to carry — JAX has "
             "no notion of a neighbour table.",
-            "jax-gt4py-cheatsheet.md", "3. Reductions"),
+            "jax-gt4py-cheatsheet.md", "3. Reductions",
+            "https://docs.jax.dev/en/latest/jax.numpy.html"),
         "pure": ConceptCard(
             "pure",
             "pure — no I/O, no SAVE, every effect visible in the "
@@ -115,7 +194,8 @@ _CARDS: dict[str, dict[str, ConceptCard]] = {
             "The green case: a plain `def` under `jax.jit`, and `jax.grad` "
             "then gives the exact derivative of your kernel — the reason "
             "to pick JAX over a stencil DSL.",
-            "jax-gt4py-cheatsheet.md", "The divergence that decides the target"),
+            "jax-gt4py-cheatsheet.md", "The divergence that decides the target",
+            "https://docs.jax.dev/en/latest/_autosummary/jax.grad.html"),
     },
     "gt4py": {
         "io": ConceptCard(
@@ -124,14 +204,16 @@ _CARDS: dict[str, dict[str, ConceptCard]] = {
             "A field operator cannot do I/O — the statement must move to "
             "the caller; until then the routine does not map (FORT032 "
             "score 0).",
-            "gt4py-next-cheatsheet.md", "Correspondence table"),
+            "gt4py-next-cheatsheet.md", "Correspondence table",
+            "https://github.com/GridTools/gt4py/blob/main/docs/user/next/dsl/field-operators.md"),
         "save": ConceptCard(
             "save",
             "SAVE attribute (FORT002) — state that persists between calls",
             "The state must be passed and returned explicitly so the "
             "operator stays pure — that caps the FORT032 score at 3 "
             "(needs a construct).",
-            "gt4py-next-cheatsheet.md", "The `FORT032` portability score"),
+            "gt4py-next-cheatsheet.md", "The `FORT032` portability score",
+            "https://github.com/GridTools/gt4py/blob/main/docs/user/next/dsl/scan-operators.md"),
         "module_state": ConceptCard(
             "module_state",
             "{e} module symbol(s) read without being declared (issue #5)",
@@ -139,7 +221,8 @@ _CARDS: dict[str, dict[str, ConceptCard]] = {
             "symbol is promoted to an explicit argument, exactly as in "
             "the JAX target (same functionalize node).",
             "gt4py-next-patterns.md",
-            "4. INTENT → arguments and returns (shared with Phase 2)"),
+            "4. INTENT → arguments and returns (shared with Phase 2)",
+            "https://github.com/GridTools/gt4py/blob/main/docs/user/next/quickstart.md"),
         "grid_loop": ConceptCard(
             "grid_loop",
             "{e} nested do-loop(s) over the grid",
@@ -147,7 +230,8 @@ _CARDS: dict[str, dict[str, ConceptCard]] = {
             "`@field_operator` is the rule at one point, and the iteration "
             "domain is applied from outside, at call time. That is the one "
             "mental-model shift of gt4py.next.",
-            "gt4py-next-cheatsheet.md", "The one shift, in one line"),
+            "gt4py-next-cheatsheet.md", "The one shift, in one line",
+            "https://github.com/GridTools/gt4py/blob/main/docs/user/next/dsl/field-operators.md"),
         "stencil_shift": ConceptCard(
             "stencil_shift",
             "neighbour access `{e}` (FORT033)",
@@ -156,21 +240,24 @@ _CARDS: dict[str, dict[str, ConceptCard]] = {
             "restricts the domain by the halo so the boundary layers are "
             "not written.",
             "gt4py-next-patterns.md",
-            "5. Neighbour access — the heart of a stencil"),
+            "5. Neighbour access — the heart of a stencil",
+            "https://github.com/GridTools/gt4py/blob/main/docs/user/next/dsl/premap.md"),
         "recurrence": ConceptCard(
             "recurrence",
             "loop-carried dependency (FORT004) — x(k) reads x(k-1)",
             "A vertical recurrence maps to `@scan_operator(axis=K)` — same "
             "carry, same direction, same `init` as your loop. Not a plain "
             "field operator, but a first-class construct (score 3).",
-            "gt4py-next-patterns.md", "8. Vertical recurrence → `scan_operator`"),
+            "gt4py-next-patterns.md", "8. Vertical recurrence → `scan_operator`",
+            "https://github.com/GridTools/gt4py/blob/main/docs/user/next/dsl/scan-operators.md"),
         "branch": ConceptCard(
             "branch",
             "data-dependent `IF` branch",
             "`IF` becomes `where(c, p, q)` — identical spelling to JAX, both "
             "branches evaluated, no `if` inside an operator (score 3).",
             "gt4py-next-patterns.md",
-            "6. Conditionals → `where`, never `if`"),
+            "6. Conditionals → `where`, never `if`",
+            "https://github.com/GridTools/gt4py/blob/main/docs/user/next/dsl/field-operators.md"),
         "indirect": ConceptCard(
             "indirect",
             "indirect indexing `{e}` — a connectivity-shaped access (FORT032)",
@@ -180,7 +267,8 @@ _CARDS: dict[str, dict[str, ConceptCard]] = {
             "construct, not a penalty (score 3).",
             "gt4py-next-patterns.md",
             "7. Unstructured neighbours → connectivity + `neighbor_sum` "
-            "(the primary horizontal model)"),
+            "(the primary horizontal model)",
+            "https://github.com/GridTools/gt4py/blob/main/docs/user/next/dsl/premap.md"),
         "pure": ConceptCard(
             "pure",
             "pure — no I/O, no SAVE, every effect visible in the "
@@ -188,7 +276,8 @@ _CARDS: dict[str, dict[str, ConceptCard]] = {
             "A clean point-wise or constant-offset stencil — a plain "
             "`@field_operator` (FORT032 score 5). One source, `gtfn_cpu` "
             "or `gtfn_gpu` at call time.",
-            "gt4py-next-cheatsheet.md", "Two worked examples"),
+            "gt4py-next-cheatsheet.md", "Two worked examples",
+            "https://github.com/GridTools/gt4py/blob/main/docs/user/next/dsl/field-operators.md"),
     },
 }
 
@@ -348,6 +437,16 @@ def explain_backend_fit(
             continue
         lines.append(f"    • {card.detected.format(e=evidence)}")
 
+    fortran_refs = [key for key, _ in traits if key in _FORTRAN_NOTES]
+    if fortran_refs:
+        lines += ["", "  in Fortran's own terms (not a target-language analogy):"]
+        for key in dict.fromkeys(fortran_refs):  # dedupe, keep order
+            note = _FORTRAN_NOTES[key]
+            lines.append(f"    • {note.term} — {note.note}")
+        fortran_urls = sorted({_FORTRAN_NOTES[k].official_url for k in fortran_refs})
+        for url in fortran_urls:
+            lines.append(f"      ↳ {url}")
+
     lines += ["", "  what each becomes in "
               f"{'JAX' if backend == 'jax' else 'gt4py.next'}:"]
     refs: list[tuple[str, str]] = []
@@ -369,6 +468,15 @@ def explain_backend_fit(
             by_file.setdefault(f"docs/concepts/{source}", []).append(f"“{heading}”")
         for path_, headings in by_file.items():
             lines.append(f"    • {path_} — {', '.join(headings)}")
+
+    official = sorted({
+        cards[key].official_url for key, _ in traits
+        if key in cards and cards[key].official_url
+    })
+    if official:
+        lines += ["", "  the upstream reference (not this repo's words):"]
+        for url in official:
+            lines.append(f"    • {url}")
 
     return "\n".join(lines)
 

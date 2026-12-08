@@ -335,11 +335,14 @@ def explain_backend_fit(path: str, routine_name: str, backend: str) -> str:
     For a Fortran engineer who knows neither JAX nor gt4py.next: maps each
     trait this routine actually has (stencil shift, pure function, loop,
     etc. — same Loki AST and FORT0xx pattern names as `analyze`/`recon`)
-    to what that trait becomes concretely in the chosen backend, with
-    pointers into the repo's own cheatsheets to go deeper. No LLM, no
-    tokens — deterministic, same as `explain_port_cost`. Useful live in a
-    scoping call: show a prospect what JAX/gt4py.next will actually do to
-    *their* kernel, not a generic doc link.
+    to (1) what that trait IS in Fortran's own terms, with a link to
+    fortran-lang.org, (2) what it becomes concretely in the chosen
+    backend, with a link to this repo's own cheatsheets, and (3) the
+    canonical upstream reference (docs.jax.dev / GridTools/gt4py GitHub)
+    for that specific concept. No LLM, no tokens — deterministic, same as
+    `explain_port_cost`. Useful live in a scoping call: show a prospect
+    what JAX/gt4py.next will actually do to *their* kernel, not a generic
+    doc link.
 
     Args:
         path: Absolute path to the `.f90` file containing the routine.
