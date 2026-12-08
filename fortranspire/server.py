@@ -8,6 +8,7 @@ from typing import Any
 from fastmcp import FastMCP
 
 from fortranspire.config import config
+from fortranspire.agent import concepts
 
 
 def _jail(user_path: str) -> Path:
@@ -327,6 +328,45 @@ def explain_port_cost(path: str) -> str:
     return f"explain rc={rc}\n{text}"
 
 
+@mcp.tool()
+def explain_backend_fit(path: str, routine_name: str, backend: str) -> str:
+    """Explain JAX or gt4py.next concepts *in terms of this routine's own AST*.
+
+    For a Fortran engineer who knows neither JAX nor gt4py.next: maps each
+    trait this routine actually has (stencil shift, pure function, loop,
+    etc. — same Loki AST and FORT0xx pattern names as `analyze`/`recon`)
+    to what that trait becomes concretely in the chosen backend, with
+    pointers into the repo's own cheatsheets to go deeper. No LLM, no
+    tokens — deterministic, same as `explain_port_cost`. Useful live in a
+    scoping call: show a prospect what JAX/gt4py.next will actually do to
+    *their* kernel, not a generic doc link.
+
+    Args:
+        path: Absolute path to the `.f90` file containing the routine.
+        routine_name: Exact subroutine/function name to explain.
+        backend: "jax" or "gt4py".
+    """
+    from fortranspire.agent.recon import _analyze_file
+
+    try:
+        safe_path = _jail(path)
+    except PermissionError as e:
+        return f"explain_backend_fit rc=2\nErreur d'accès : {e}"
+
+    if backend not in ("jax", "gt4py"):
+        return f"explain_backend_fit rc=2\nbackend must be 'jax' or 'gt4py', got {backend!r}"
+
+    kernels, err = _analyze_file(str(safe_path))
+    if err:
+        return f"explain_backend_fit rc=1\nParse error: {err}"
+    kernel = next((k for k in kernels if k["routine_name"] == routine_name), None)
+    if kernel is None:
+        names = ", ".join(k["routine_name"] for k in kernels) or "(none found)"
+        return f"explain_backend_fit rc=1\nRoutine {routine_name!r} not found. Available: {names}"
+
+    return concepts.explain_backend_fit(kernel, backend, kernel=kernel)
+
+
 # ── Inline-source tools (hosted / Le Chat) ─────────────────────────────────
 # The path-taking tools above assume the client and server share a
 # filesystem, which is true for a local stdio IDE and false for a hosted
@@ -617,6 +657,7 @@ _TOOL_NAMES: tuple[str, ...] = (
     "profile_kernels",
     "analyze_kernels",
     "explain_port_cost",
+    "explain_backend_fit",
     "build_call_graph",
     "generate_docs",
     # Inline-source variants for hosted / Le Chat use (no shared filesystem).

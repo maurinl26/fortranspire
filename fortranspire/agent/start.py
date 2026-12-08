@@ -24,7 +24,8 @@ import shutil
 import sys
 from typing import List, Optional, Tuple
 
-from fortranspire.agent.recon import RoutineTarget, _rel, survey
+from fortranspire.agent import concepts
+from fortranspire.agent.recon import RoutineTarget, _analyze_file, _rel, survey
 
 _RULE = "━" * 64
 
@@ -155,6 +156,25 @@ def _guide(targets: List[RoutineTarget], path: str, top: int) -> Tuple[str, Opti
 
     best = shown[0]
     jax_note = "" if tc["jax"] else "   # needs jax — pip install 'fortranspire[jax]'"
+
+    # Contextual JAX/gt4py.next explanation for the top pick, grounded in
+    # ITS OWN AST — not a link to generic docs. Zero LLM, zero token (#18
+    # didactic follow-up). Only when recon actually recommends one of the
+    # two functional targets; skip silently otherwise (e.g. GPU-only via
+    # `--target gpu`, or a routine recon scored "none").
+    if best.target in ("jax", "gt4py"):
+        try:
+            kernels, _err = _analyze_file(best.file)
+        except OSError:
+            kernels = []
+        kernel = next((k for k in kernels if k["routine_name"] == best.name), None)
+        if kernel is not None:
+            out += [
+                _RULE,
+                concepts.explain_backend_fit(kernel, best.target, kernel=kernel),
+                "",
+            ]
+
     out += [
         _RULE, "Next step — start with the deterministic GPU port "
         "(no LLM, no key, no GPU to generate):", "",
