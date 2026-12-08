@@ -21,6 +21,14 @@ fortranspire is an **open-source R&D asset** — a public reference
 implementation of LLM-driven Fortran modernization. The project is
 maintained under Apache 2.0 with no paid feature gating.
 
+**Commercial model**: the tool stays free and auditable; what is sold
+is the on-premise deployment — infrastructure, LLM layer (Codestral /
+Mistral Large, self-hosted or via Mistral's EU API), integration with a
+client's actual toolchain, and a pilot port as proof. See the README's
+[On-premise deployment](README.md#-on-premise-deployment-the-actual-product)
+section — that's the actual commercial posture, this roadmap covers the
+technical/OSS side only.
+
 The architecture explicitly separates three concerns:
 
 1. **Deterministic backbone** — Loki AST + the harness + Pydantic
